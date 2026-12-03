@@ -66,14 +66,22 @@
       sh.getCell(r,info.remarkCol).value=difference<0?'Short':difference>0?'Excess':'Match';
     }else if(info.type==='m10'){
       const c=info.valueCol, d=4, e=5;
-      rows.forEach(r=>{sh.getCell(r,6).value={formula:sh.getCell(r,d).address+'*'+sh.getCell(r,e).address};});
-      sh.getCell(info.multiplierRow,c).value={formula:avgFormula(e)};
-      sh.getCell(info.countRow,c).value={formula:countFormula(d)};
-      sh.getCell(info.weightRow,c).value={formula:sumFormula(d)};
-      sh.getCell(info.calculatedRow,c).value={formula:sh.getCell(info.weightRow,c).address+'*'+sh.getCell(info.multiplierRow,c).address};
-      if(invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!=='')sh.getCell(info.invoiceRow,c).value=Number(invoiceValue);
-      sh.getCell(info.differenceRow,c).value={formula:sh.getCell(info.calculatedRow,c).address+'-'+sh.getCell(info.invoiceRow,c).address};
-      sh.getCell(info.statusRow,c).value={formula:'IF('+sh.getCell(info.differenceRow,c).address+'>0,"Excess",IF('+sh.getCell(info.differenceRow,c).address+'<0,"Short","Match"))'};
+      const numeric=col=>rows.map(r=>{const raw=valueOf(sh.getCell(r,col)),p=parseMeasure(raw);return p?p.number:(raw!==''&&Number.isFinite(Number(raw))?Number(raw):null);}).filter(v=>v!==null);
+      const weights=numeric(d),multipliers=numeric(e);
+      const totalWeight=weights.reduce((a,b)=>a+b,0);
+      const multiplier=multipliers.length?multipliers.reduce((a,b)=>a+b,0)/multipliers.length:0;
+      const count=rows.length;
+      const calculated=totalWeight*multiplier;
+      const invoice=invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!==''?Number(invoiceValue):Number(valueOf(sh.getCell(info.invoiceRow,c))||0);
+      const difference=calculated-invoice;
+      rows.forEach(r=>{const w=parseMeasure(valueOf(sh.getCell(r,d))),p=parseMeasure(valueOf(sh.getCell(r,e)));sh.getCell(r,6).value=w&&p?Number((w.number*p.number).toFixed(2)):null;});
+      sh.getCell(info.multiplierRow,c).value=Number(multiplier.toFixed(3));
+      sh.getCell(info.countRow,c).value=count;
+      sh.getCell(info.weightRow,c).value=Number(totalWeight.toFixed(3));
+      sh.getCell(info.calculatedRow,c).value=Number(calculated.toFixed(2));
+      if(invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!=='')sh.getCell(info.invoiceRow,c).value=invoice;
+      sh.getCell(info.differenceRow,c).value=Number(difference.toFixed(2));
+      sh.getCell(info.statusRow,c).value=difference>0?'Excess':difference<0?'Short':'Match';
     }
   }
   function setWorkbookDates(wb,dateString=todayISO(),onlySheets=null){
