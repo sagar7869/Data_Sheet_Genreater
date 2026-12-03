@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10243a" />
+  <title>QC Report Generator</title>
+  <style>
+    :root{--navy:#10243a;--blue:#1769aa;--sky:#eaf4ff;--ink:#172536;--muted:#68788a;--line:#dfe7ef;--bg:#f4f7fb;--white:#fff;--green:#12805c;--amber:#a86408;--shadow:0 12px 32px rgba(17,42,67,.08)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+    .topbar{background:var(--navy);color:#fff;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:12px;background:#1c77b9;display:grid;place-items:center;font-weight:800;font-size:18px}.brand h1{font-size:18px;margin:0;font-weight:700}.brand p{margin:2px 0 0;color:#b9c9d8;font-size:12px}.top-pill{border:1px solid #456078;color:#d8e6f2;padding:6px 11px;border-radius:20px;font-size:12px}
+    main{max-width:1120px;margin:28px auto;padding:0 18px 50px}.intro{margin-bottom:22px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--blue);font-weight:800;text-transform:uppercase}.intro h2{font-size:27px;margin:5px 0 4px;letter-spacing:-.5px}.intro p{color:var(--muted);margin:0}.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.panel-head{padding:18px 20px 12px;border-bottom:1px solid var(--line)}.panel-head h3{margin:0;font-size:15px}.panel-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.panel-body{padding:18px 20px}.field{display:block;margin-bottom:16px}.field span{display:block;font-size:12px;font-weight:700;color:#405266;margin-bottom:6px}.field select,.field input,.field textarea{width:100%;border:1px solid #d3dde7;border-radius:9px;padding:11px 12px;background:#fff;color:var(--ink);font:inherit;outline:none}.field select:focus,.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769aa18}.help{font-size:11px;color:var(--muted);margin-top:5px}.template-count{display:flex;align-items:center;justify-content:space-between;background:#f5f8fb;border-radius:10px;padding:10px 12px;font-size:12px;color:#526477}.template-count strong{color:var(--ink)}
+    .mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px 20px}.mode{border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 12px;text-align:left;cursor:pointer;min-height:112px;transition:.15s}.mode:hover{border-color:#8bb8dc;transform:translateY(-1px)}.mode.active{border:2px solid var(--blue);background:var(--sky);padding:12px 11px}.mode .symbol{font-size:19px}.mode strong{display:block;font-size:13px;margin:5px 0 3px}.mode small{display:block;color:var(--muted);font-size:11px;line-height:1.35}.work-area{padding:0 20px 20px}.work-title{font-size:17px;margin:0 0 5px}.work-sub{color:var(--muted);font-size:12px;margin:0 0 16px}.notice{border-radius:10px;padding:12px 13px;font-size:12px;margin:12px 0 16px;background:#f3f7fb;color:#506276;border:1px solid #e3ebf2}.notice strong{color:var(--ink)}.primary{border:0;border-radius:9px;background:var(--blue);color:#fff;font-weight:700;padding:11px 16px;cursor:pointer}.primary:disabled{opacity:.45;cursor:not-allowed}.secondary{border:1px solid var(--line);background:#fff;color:#34495e;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.status{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px}.footer-note{font-size:11px;color:#8290a0;text-align:center;margin-top:20px}.hidden{display:none!important}
+    @media(max-width:800px){.layout{grid-template-columns:1fr}.mode-grid{grid-template-columns:1fr}.mode{min-height:auto;display:grid;grid-template-columns:28px 1fr;column-gap:8px}.mode .symbol{grid-row:span 2}.mode strong{margin:0}.topbar{padding:14px 16px}.intro h2{font-size:23px}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><div class="logo">QC</div><div><h1>QC Report Generator</h1><p>Inspection reports • Excel templates</p></div></div><div class="top-pill">17 templates loaded</div></header>
+  <main>
+    <section class="intro"><div class="eyebrow">Quality control workspace</div><h2>Generate your inspection report</h2><p>Choose an item, select a report mode and prepare your Excel file.</p></section>
+    <div class="layout">
+      <aside class="panel"><div class="panel-head"><h3>1. Select item</h3><p>Choose the category and its Excel template.</p></div><div class="panel-body">
+        <label class="field"><span>Category</span><select id="categorySelect"><option value="">Loading categories…</option></select></label>
+        <label class="field"><span>Item / Template</span><select id="itemSelect" disabled><option value="">Select category first</option></select></label>
+        <div class="template-count"><span>Available templates</span><strong id="templateCount">17 Excel files</strong></div>
+        <div class="help">The original template files are kept unchanged.</div>
+      </div></aside>
+      <section class="panel"><div class="panel-head"><h3>2. Choose report mode</h3><p>Three ways to create your report.</p></div>
+        <div class="mode-grid" role="group" aria-label="Report mode">
+          <button class="mode active" data-mode="demo"><span class="symbol">📄</span><strong>Demo Report</strong><small>Download the exact original sample file.</small></button>
+          <button class="mode" data-mode="automatic"><span class="symbol">🎲</span><strong>Automatic</strong><small>Generate test values from saved or custom references.</small></button>
+          <button class="mode" data-mode="manual"><span class="symbol">✍️</span><strong>Manual</strong><small>Enter actual inspection readings yourself.</small></button>
+        </div>
+        <div class="work-area"><h4 class="work-title" id="modeTitle">Demo Report</h4><p class="work-sub" id="modeDescription">Download the original Excel template exactly as supplied.</p>
+          <div id="modeOptions"><div class="notice"><strong>Original sample file:</strong> No cells, formulas, formatting or sheet names will be changed.</div></div>
+          <div class="actions"><button class="primary" id="mainAction" disabled>Download Demo Excel</button><button class="secondary" id="downloadOriginal" disabled>Download Original Template</button></div>
+          <div class="status" id="statusText" aria-live="polite">Loading template list…</div>
+        </div>
+      </section>
+    </div>
+    <p class="footer-note">Automatic readings are synthetic test data. Use actual measured readings for official QC records.</p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
