@@ -27,7 +27,7 @@
   function sheetMeta(sheet){const h=findHeader(sheet),headers=[];for(let c=1;c<=h.cols;c++){let v=valueOf(sheet.getRow(h.row).getCell(c));headers.push(String(v||`Column ${c}`).replace(/\s+/g,' ').trim());}const rows=[];for(let r=h.row+1;r<=Math.max(sheet.rowCount,h.row+1);r++){const row=sheet.getRow(r);if(rowHasValues(row))rows.push(r);}return {sheet,headerRow:h.row,headers,rows,cols:h.cols};}
   function isDateHeader(s){return /date/i.test(s);}
   function getWasherSummaryInfo(sh){
-    const norm=v=>String(v??'').replace(/\\s+/g,' ').trim().toLowerCase();
+    const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
     for(let r=1;r<=Math.min(sh.rowCount||20,20);r++){
       const vals=[];sh.getRow(r).eachCell({includeEmpty:false},(c,col)=>vals.push({col,text:norm(valueOf(c))}));
       const find=patterns=>{const x=vals.find(v=>patterns.some(p=>p.test(v.text)));return x?x.col:0;};
