@@ -122,7 +122,7 @@
       const washerInfo=getWasherSummaryInfo(sh);
       if(washerInfo)applyWasherCalculations(sh,generatedRows,state.autoInvoiceQty?.[sh.name]);
       const lastDataRow=m.headerRow+count;
-      if(washerInfo?.type==='side'&&count===1){for(let col=washerInfo.bagsCol;col<=washerInfo.remarkCol;col++)sh.getRow(washerInfo.dataRow).getCell(col).value=sh.getRow(washerInfo.dataRow).getCell(col).value;}
+      
       if(washerInfo?.type==='m10'&&lastDataRow<washerInfo.statusRow){for(let r=lastDataRow+1;r<=washerInfo.statusRow;r++)for(let col=1;col<=6;col++)sh.getRow(r).getCell(col).value=null;}
       const keepThrough=washerInfo?.type==='m10'?Math.max(lastDataRow,washerInfo.statusRow):(washerInfo?.type==='side'?Math.max(lastDataRow,washerInfo.dataRow):lastDataRow);
       if(sh.rowCount>keepThrough)sh.spliceRows(keepThrough+1,sh.rowCount-keepThrough);
