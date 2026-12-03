@@ -133,7 +133,7 @@
     const h=headers.found,rows={};let totalRow=0;
     for(let r=headerRow+1;r<=sh.rowCount;r++){
       const row=sh.getRow(r),desc=norm(valueOf(row.getCell(h.desc))),size=norm(valueOf(row.getCell(h.size)));
-      if(desc==='total'||norm(valueOf(row.getCell(h.sr)))==='total'){totalRow=r;continue;}
+      if(desc==='total'||(h.sr&&norm(valueOf(row.getCell(h.sr)))==='total')){totalRow=r;continue;}
       const key=(desc.includes('hdg hex nut')?'nut':desc.includes('anchor threaded rod')?'rod':'')+'_'+size;
       if(['nut_m10','nut_m12','rod_m10','rod_m12'].includes(key))rows[key]=r;
     }
