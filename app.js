@@ -179,7 +179,7 @@
     wb.eachSheet(sh=>{
       if(state.autoSheetModes[sh.name]==='demo')return;
       const m=sheetMeta(sh),countEl=document.querySelector('.auto-sheet-count[data-sheet="'+sh.name+'"]');
-      const count=Math.max(1,Math.min(500,Number(countEl&&countEl.value)||m.rows.length||10));
+      const requestedCount=countEl&&String(countEl.value).trim()!==''?Number(countEl.value):NaN;const count=Math.max(1,Math.min(is45x20Washer()?1000:500,Number.isFinite(requestedCount)?requestedCount:(get45x20SampleRows(m).length||m.rows.length||10)));
       updatedSheets.push(sh.name);
       const generatedRows=[];
       const originalLastRow=sh.rowCount;
@@ -191,6 +191,8 @@
       for(let ix=0;ix<count;ix++){
         const r=m.headerRow+1+ix;generatedRows.push(r);
         const row=sh.getRow(r);
+        // The 45X20 template has a legacy Total row inside the sample block. Clear its old values/formulas before writing each requested sample.
+        if(is45x20Washer()){for(let clearCol=1;clearCol<=m.cols;clearCol++)row.getCell(clearCol).value=null;}
         if(r>originalLastRow&&m.rows.length){const source=sh.getRow(m.rows[ix%m.rows.length]);row.height=source.height;for(let col=1;col<=m.cols;col++){const src=source.getCell(col),dst=row.getCell(col);dst.style=JSON.parse(JSON.stringify(src.style||{}));if(src.numFmt)dst.numFmt=src.numFmt;}}
         for(let col=1;col<=m.cols;col++){
           const cell=row.getCell(col),f=ranges.find(x=>x.sheet===sh.name&&x.col===col);
@@ -198,7 +200,7 @@
           if(washerInfo?.type==='m10'&&col===6)continue;
           if(itemCols.includes(col))cell.value=itemDefaults[col]??state.selected?.name??'';
           if(serialCols.includes(col))cell.value=nextSerial(serialDefaults[col]??1,ix);
-          if(f&&!isFormula(cell)){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples),suffix=f.suffix||p?.suffix||'';cell.value=suffix?String(v)+suffix:v;}
+          if(f&&(!isFormula(cell)||is45x20Washer())){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples),suffix=f.suffix||p?.suffix||'';cell.value=suffix?String(v)+suffix:v;}
           cell.alignment={...(cell.alignment||{}),horizontal:'center',vertical:'middle'};
         }
       }
