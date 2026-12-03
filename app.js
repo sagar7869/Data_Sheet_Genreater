@@ -109,6 +109,7 @@
       sh.eachRow({includeEmpty:false},(row,r)=>{row.eachCell({includeEmpty:false},(cell,col)=>{const v=String(valueOf(cell)).toLowerCase();if(v.includes('inspection date')&&col<sh.columnCount){const target=row.getCell(col+1);if(!isFormula(target))target.value=reportDate;}});});
     });
   }
+  function isSixFtLadderChecklistHeader(header){const h=String(header||'').toLowerCase().replace(/[^a-z0-9]/g,'');return ['basefeet','rungtorailjoint','crossspreaders','rivetintegrity','4pointflatfloorwobble','staticloadanddeflection','staticloaddeflection','hingelockingengagement','surfacefinishandedges','surfacefinishedges'].some(k=>h.includes(k));}
   function is16SqMmCable(){return /16\s*sq\s*mm\s*cable/i.test(state.selected?.name||'')||/16\s*sq\s*mm\s*cable/i.test(state.selected?.category||'');}
   function is4SqMmCable(){return /4\s*(?:\.0\s*)?sq\s*mm\s*cable/i.test(state.selected?.name||'')||/4\s*(?:\.0\s*)?sq\s*mm\s*cable/i.test(state.selected?.category||'');}
   function isCableTemplate(){return is16SqMmCable()||is4SqMmCable();}
@@ -230,7 +231,7 @@
       const originalLastRow=sh.rowCount;
       const itemCols=m.headers.map((h,i)=>(/(item\s*name|item\s*description|material\s*name|product\s*name)/i.test(String(h).trim())||(isWasherTemplate()&&/washer\s*size/i.test(String(h).trim())))?i+1:0).filter(Boolean);
       const serialCols=m.headers.map((h,i)=>/(^|\b)(sr\s*\.?\s*no\.?|s\.?\s*no\.?|serial\s*(no\.?|number)|serial\s*#)(\b|$)/i.test(String(h).trim())?i+1:0).filter(Boolean);
-      const sampleRows=get45x20SampleRows(m);const itemDefaults={};itemCols.forEach(col=>{for(const rr of sampleRows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''&&String(val).trim().toLowerCase()!=='total'){itemDefaults[col]=val;break;}}});const ladderFixedCols=sixFtLadder?m.headers.map((h,i)=>(/top\s*plat(?:eform|form)\s*size|base\s*feet|rung\s*to\s*rail\s*joint|cross\s*spreaders|rivet\s*integrity|4\s*point\s*flat\s*floor\s*wobble|static\s*load\s*(?:and|&)\s*deflection|hinge\s*locking\s*engagement|surface\s*finish\s*(?:and|&)\s*edges/i.test(String(h||'')))?i+1:0).filter(Boolean):[];const ladderFixedDefaults={};ladderFixedCols.forEach(col=>{for(const rr of sampleRows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''&&val!=null){ladderFixedDefaults[col]=val;break;}}});
+      const sampleRows=get45x20SampleRows(m);const itemDefaults={};itemCols.forEach(col=>{for(const rr of sampleRows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''&&String(val).trim().toLowerCase()!=='total'){itemDefaults[col]=val;break;}}});const ladderFixedCols=sixFtLadder?m.headers.map((h,i)=>(/top\s*plat(?:eform|form)\s*size/i.test(String(h||''))||isSixFtLadderChecklistHeader(h))?i+1:0).filter(Boolean):[];const ladderFixedDefaults={};ladderFixedCols.forEach(col=>{for(const rr of sampleRows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''&&val!=null){ladderFixedDefaults[col]=val;break;}}});
       const serialDefaults={};serialCols.forEach(col=>{for(const rr of sampleRows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''){serialDefaults[col]=val;break;}}});
       const nextSerial=(sample,index)=>{const s=String(sample??'').trim(),match=s.match(/^(\D*?)(\d+)(\D*)$/);if(!match)return index+1;return match[1]+String(Number(match[2])+index).padStart(match[2].length,'0')+match[3];};const laFrpDimension=isLaFrpTemplate()?getLaFrpDimensionInfo(m):null;
       if(isBubbleGuardTemplate()){
@@ -299,7 +300,7 @@
     const ladderItemNameCol=sixFtLadder?m.headers.findIndex(h=>/item\s*(?:name|description)|material\s*name|product\s*name/i.test(String(h||'')))+1:0;
     const ladderItemName=ladderItemNameCol?m.rows.map(rr=>String(valueOf(m.sheet.getRow(rr).getCell(ladderItemNameCol))??'').trim()).find(v=>v!=='')||'':'';
     const platformSizeCol=sixFtLadder?m.headers.findIndex(h=>/top\s*plat(?:eform|form)\s*size/i.test(String(h||'')))+1:0;
-    const ladderChecklistCols=sixFtLadder?m.headers.map((h,j)=>(/base\s*feet|rung\s*to\s*rail\s*joint|cross\s*spreaders|rivet\s*integrity|4\s*point\s*flat\s*floor\s*wobble|static\s*load\s*(?:and|&)\s*deflection|hinge\s*locking\s*engagement|surface\s*finish\s*(?:and|&)\s*edges/i.test(String(h||'')))?j+1:0).filter(Boolean):[];
+    const ladderChecklistCols=sixFtLadder?m.headers.map((h,j)=>(isSixFtLadderChecklistHeader(h))?j+1:0).filter(Boolean):[];
     const ladderChecklistDefaults={};ladderChecklistCols.forEach(col=>{for(const rr of m.rows){const val=valueOf(m.sheet.getRow(rr).getCell(col));if(val!==''&&val!=null){ladderChecklistDefaults[col]=val;break;}}});
     const ladderPlatformSize=platformSizeCol?m.rows.map(rr=>String(valueOf(m.sheet.getRow(rr).getCell(platformSizeCol))??'').trim()).find(v=>v!=='')||'':'';
     const washerSpec=/washer\s*specification/i.test(m.sheet.name);
