@@ -29,7 +29,7 @@
   // Normalize common washer header variations so the 1 Kg calculator works across every washer template.
   function isWasherPcsPerKgHeader(s){const h=String(s||'').toLowerCase().replace(/[._()]/g,' ').replace(/\s+/g,' ').trim();return /(?:pcs|pieces|qty|quantity)\s*(?:in\s*)?1\s*kg|(?:pcs|pieces)\s*\/\s*kg|per\s*kg/.test(h);}
   function isWasherWeightHeader(s){const h=String(s||'').toLowerCase().replace(/[._()]/g,' ').replace(/\s+/g,' ').trim();return /total\s*weight|weight\s*\(?kg\)?|weight\s*in\s*kg/.test(h);}
-  function isWasherDataSheet(meta){return /washer/i.test(meta.sheet.name)&&meta.headers.some(isWasherWeightHeader)&&meta.headers.some(isWasherPcsPerKgHeader);}
+  function isWasherDataSheet(meta){return (/washer|weightcount/i.test(meta.sheet.name)||/m10|large od/i.test(state.selected?.name||''))&&meta.headers.some(isWasherWeightHeader)&&meta.headers.some(isWasherPcsPerKgHeader);}
   function getWasherSummaryInfo(sh){
     const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
     for(let r=1;r<=Math.min(sh.rowCount||20,20);r++){
