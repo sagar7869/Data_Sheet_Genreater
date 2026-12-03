@@ -1,76 +1,22 @@
 {
   "items": [
     {
-      "category": "Earthing Rod",
-      "name": "Earthing Rod",
-      "path": "templates/Reports/Earthing Rod/Earthing Rod.xlsx",
-      "fileName": "Earthing Rod.xlsx"
-    },
-    {
-      "category": "16 SQ MM CABLE",
-      "name": "16 SQ MM CABLE",
-      "path": "templates/Reports/16 SQ MM CABLE/16 SQ MM CABLE.xlsx",
-      "fileName": "16 SQ MM CABLE.xlsx"
-    },
-    {
       "category": "45X20 WASHER",
       "name": "45X20 WASHER",
       "path": "templates/Reports/45X20 WASHER/45X20 WASHER.xlsx",
       "fileName": "45X20 WASHER.xlsx"
     },
     {
-      "category": "Bubble Guard",
-      "name": "Bubble Guard",
-      "path": "templates/Reports/Bubble Guard/Bubble Guard.xlsx",
-      "fileName": "Bubble Guard.xlsx"
+      "category": "45X28 WASHER",
+      "name": "45x28 WASHER",
+      "path": "templates/Reports/45X28 WASHER/45x28 WASHER.xlsx",
+      "fileName": "45x28 WASHER.xlsx"
     },
     {
       "category": "74X68X4 WASHER",
       "name": "74x68x4 WASHER",
       "path": "templates/Reports/74X68X4 WASHER/74x68x4 WASHER.xlsx",
       "fileName": "74x68x4 WASHER.xlsx"
-    },
-    {
-      "category": "ANCHOR ROD AND NUT",
-      "name": "ANCHOR ROD AND NUT",
-      "path": "templates/Reports/ANCHOR ROD AND NUT/ANCHOR ROD AND NUT.xlsx",
-      "fileName": "ANCHOR ROD AND NUT.xlsx"
-    },
-    {
-      "category": "LA FRP",
-      "name": "LA FRP",
-      "path": "templates/Reports/LA FRP/LA FRP.xlsx",
-      "fileName": "LA FRP.xlsx"
-    },
-    {
-      "category": "4 SQ MM CABLE",
-      "name": "4.0 sq mm cable",
-      "path": "templates/Reports/4 SQ MM CABLE/4.0 sq mm cable.xlsx",
-      "fileName": "4.0 sq mm cable.xlsx"
-    },
-    {
-      "category": "ULTRATECH",
-      "name": "ULTRATECH",
-      "path": "templates/Reports/ULTRATECH/ULTRATECH.xlsx",
-      "fileName": "ULTRATECH.xlsx"
-    },
-    {
-      "category": "8 FT LADDER",
-      "name": "8FT LADDER",
-      "path": "templates/Reports/8 FT LADDER/8FT LADDER.xlsx",
-      "fileName": "8FT LADDER.xlsx"
-    },
-    {
-      "category": "6 FT LADDER",
-      "name": "6FT LADDER",
-      "path": "templates/Reports/6 FT LADDER/6FT LADDER.xlsx",
-      "fileName": "6FT LADDER.xlsx"
-    },
-    {
-      "category": "LA RODS",
-      "name": "LA RODS",
-      "path": "templates/Reports/LA RODS/LA RODS.xlsx",
-      "fileName": "LA RODS.xlsx"
     },
     {
       "category": "50X32 WASHER",
@@ -91,16 +37,70 @@
       "fileName": "Large OD M10.xlsx"
     },
     {
-      "category": "45X28 WASHER",
-      "name": "45x28 WASHER",
-      "path": "templates/Reports/45X28 WASHER/45x28 WASHER.xlsx",
-      "fileName": "45x28 WASHER.xlsx"
+      "category": "6 FT LADDER",
+      "name": "6FT LADDER",
+      "path": "templates/Reports/6 FT LADDER/6FT LADDER.xlsx",
+      "fileName": "6FT LADDER.xlsx"
+    },
+    {
+      "category": "8 FT LADDER",
+      "name": "8FT LADDER",
+      "path": "templates/Reports/8 FT LADDER/8FT LADDER.xlsx",
+      "fileName": "8FT LADDER.xlsx"
+    },
+    {
+      "category": "LA RODS",
+      "name": "LA RODS",
+      "path": "templates/Reports/LA RODS/LA RODS.xlsx",
+      "fileName": "LA RODS.xlsx"
+    },
+    {
+      "category": "LA FRP",
+      "name": "LA FRP",
+      "path": "templates/Reports/LA FRP/LA FRP.xlsx",
+      "fileName": "LA FRP.xlsx"
+    },
+    {
+      "category": "ULTRATECH",
+      "name": "ULTRATECH",
+      "path": "templates/Reports/ULTRATECH/ULTRATECH.xlsx",
+      "fileName": "ULTRATECH.xlsx"
     },
     {
       "category": "BFC",
       "name": "BFC",
       "path": "templates/Reports/BFC/BFC.xlsx",
       "fileName": "BFC.xlsx"
+    },
+    {
+      "category": "Bubble Guard",
+      "name": "Bubble Guard",
+      "path": "templates/Reports/Bubble Guard/Bubble Guard.xlsx",
+      "fileName": "Bubble Guard.xlsx"
+    },
+    {
+      "category": "Earthing Rod",
+      "name": "Earthing Rod",
+      "path": "templates/Reports/Earthing Rod/Earthing Rod.xlsx",
+      "fileName": "Earthing Rod.xlsx"
+    },
+    {
+      "category": "16 SQ MM CABLE",
+      "name": "16 SQ MM CABLE",
+      "path": "templates/Reports/16 SQ MM CABLE/16 SQ MM CABLE.xlsx",
+      "fileName": "16 SQ MM CABLE.xlsx"
+    },
+    {
+      "category": "4 SQ MM CABLE",
+      "name": "4.0 sq mm cable",
+      "path": "templates/Reports/4 SQ MM CABLE/4.0 sq mm cable.xlsx",
+      "fileName": "4.0 sq mm cable.xlsx"
+    },
+    {
+      "category": "ANCHOR ROD AND NUT",
+      "name": "ANCHOR ROD AND NUT",
+      "path": "templates/Reports/ANCHOR ROD AND NUT/ANCHOR ROD AND NUT.xlsx",
+      "fileName": "ANCHOR ROD AND NUT.xlsx"
     }
   ]
 }
