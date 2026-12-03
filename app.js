@@ -145,7 +145,7 @@
       const serialCols=m.headers.map((h,i)=>/(^|\b)(sr\s*\.?\s*no\.?|s\.?\s*no\.?|serial\s*(no\.?|number)|serial\s*#)(\b|$)/i.test(String(h).trim())?i+1:0).filter(Boolean);
       const itemDefaults={};itemCols.forEach(col=>{for(const rr of m.rows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''){itemDefaults[col]=val;break;}}});
       const serialDefaults={};serialCols.forEach(col=>{for(const rr of m.rows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''){serialDefaults[col]=val;break;}}});
-      const nextSerial=(sample,index)=>{const s=String(sample??'').trim(),match=s.match(/^(\\D*?)(\\d+)(\\D*)$/);if(!match)return index+1;return match[1]+String(Number(match[2])+index).padStart(match[2].length,'0')+match[3];};
+      const nextSerial=(sample,index)=>{const s=String(sample??'').trim(),match=s.match(/^(\D*?)(\d+)(\D*)$/);if(!match)return index+1;return match[1]+String(Number(match[2])+index).padStart(match[2].length,'0')+match[3];};
       for(let ix=0;ix<count;ix++){
         const r=m.headerRow+1+ix;generatedRows.push(r);
         const row=sh.getRow(r);
