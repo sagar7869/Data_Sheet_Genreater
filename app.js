@@ -51,13 +51,19 @@
     if(info.type==='side'){
       const r=info.dataRow;
       if(info.itemCol&&valueOf(sh.getCell(r,info.itemCol))==='')sh.getCell(r,info.itemCol).value=valueOf(sh.getCell(rows[0],3))||state.selected?.name||'';
-      sh.getCell(r,info.bagsCol).value={formula:countFormula(4)};
-      if(invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!=='')sh.getCell(r,info.invoiceCol).value=Number(invoiceValue);
-      sh.getCell(r,info.weightCol).value={formula:sumFormula(4)};
-      sh.getCell(r,info.pcsCol).value={formula:avgFormula(5)};
-      sh.getCell(r,info.totalCol).value={formula:sh.getCell(r,info.weightCol).address+'*'+sh.getCell(r,info.pcsCol).address};
-      sh.getCell(r,info.differenceCol).value={formula:sh.getCell(r,info.totalCol).address+'-'+sh.getCell(r,info.invoiceCol).address};
-      sh.getCell(r,info.remarkCol).value={formula:'IF('+sh.getCell(r,info.differenceCol).address+'<0,"Short",IF('+sh.getCell(r,info.differenceCol).address+'>0,"Excess","Match"))'};
+      const numeric=col=>rows.map(row=>{const raw=valueOf(sh.getCell(row,col)),p=parseMeasure(raw);return p? p.number:(raw!==''&&Number.isFinite(Number(raw))?Number(raw):null);}).filter(v=>v!==null);
+      const weights=numeric(4),pcsValues=numeric(5),bagCount=weights.length;
+      const totalWeight=weights.reduce((a,b)=>a+b,0);
+      const pcsPerKg=pcsValues.length?pcsValues.reduce((a,b)=>a+b,0)/pcsValues.length:0;
+      const invoice=invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!==''?Number(invoiceValue):Number(valueOf(sh.getCell(r,info.invoiceCol))||0);
+      const warehouseQty=totalWeight*pcsPerKg,difference=warehouseQty-invoice;
+      sh.getCell(r,info.bagsCol).value=bagCount;
+      if(invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!=='')sh.getCell(r,info.invoiceCol).value=invoice;
+      sh.getCell(r,info.weightCol).value=Number(totalWeight.toFixed(3));
+      sh.getCell(r,info.pcsCol).value=Number(pcsPerKg.toFixed(3));
+      sh.getCell(r,info.totalCol).value=Number(warehouseQty.toFixed(2));
+      sh.getCell(r,info.differenceCol).value=Number(difference.toFixed(2));
+      sh.getCell(r,info.remarkCol).value=difference<0?'Short':difference>0?'Excess':'Match';
     }else if(info.type==='m10'){
       const c=info.valueCol, d=4, e=5;
       rows.forEach(r=>{sh.getCell(r,6).value={formula:sh.getCell(r,d).address+'*'+sh.getCell(r,e).address};});
