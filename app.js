@@ -154,8 +154,8 @@
           const cell=row.getCell(col),f=ranges.find(x=>x.sheet===sh.name&&x.col===col);
           const washerInfo=getWasherSummaryInfo(sh);
           if(washerInfo?.type==='m10'&&col===6)continue;
-          if(itemDefaults[col]!==undefined)cell.value=itemDefaults[col];
-          if(serialDefaults[col]!==undefined)cell.value=nextSerial(serialDefaults[col],ix);
+          if(itemCols.includes(col))cell.value=itemDefaults[col]??state.selected?.name??'';
+          if(serialCols.includes(col))cell.value=nextSerial(serialDefaults[col]??1,ix);
           if(f&&!isFormula(cell)){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples),suffix=f.suffix||p?.suffix||'';cell.value=suffix?String(v)+suffix:v;}
           cell.alignment={...(cell.alignment||{}),horizontal:'center',vertical:'middle'};
         }
