@@ -110,7 +110,45 @@
     });
   }
   function is16SqMmCable(){return /16\s*sq\s*mm\s*cable/i.test(state.selected?.name||'')||/16\s*sq\s*mm\s*cable/i.test(state.selected?.category||'');}
-  function applyCableRowDefaults(sh,rows,batchNo){if(!is16SqMmCable())return;const meta=sheetMeta(sh),batchCols=[],onCableCols=[],meterPresentCols=[];meta.headers.forEach((h,i)=>{const x=String(h||'').replace(/[^a-z0-9]+/gi,' ').toLowerCase().trim();if(/batch|lot number|lot no/.test(x))batchCols.push(i+1);if(/details.*mention.*cable|cable.*details.*mention/.test(x))onCableCols.push(i+1);if(/meter.*length.*present|length.*present.*meter/.test(x))meterPresentCols.push(i+1);});const batch=String(batchNo??'').trim();if(batch){sh.eachRow({includeEmpty:false},(row,r)=>{row.eachCell({includeEmpty:false},(cell,col)=>{const label=String(valueOf(cell)||'').replace(/[^a-z0-9]+/gi,' ').toLowerCase().trim();if(/^batch(?: number| no)?$/.test(label)||/^batch number$/.test(label)){const target=row.getCell(col+1);if(!target.value)target.value=batch;else target.value=batch;}});});}rows.forEach(r=>{batchCols.forEach(col=>{if(batch)sh.getRow(r).getCell(col).value=batch;});onCableCols.forEach(col=>sh.getRow(r).getCell(col).value='Yes');meterPresentCols.forEach(col=>sh.getRow(r).getCell(col).value='Yes');for(let col=1;col<=Math.max(meta.cols,sh.getRow(r).cellCount);col++){const cell=sh.getRow(r).getCell(col);cell.alignment={...(cell.alignment||{}),horizontal:'center',vertical:'middle'};}});}
+  function applyCableRowDefaults(sh,rows,batchNo){
+    if(!is16SqMmCable())return;
+    const meta=sheetMeta(sh),batchCols=new Set(),onCableCols=new Set(),meterPresentCols=new Set();
+    const norm=v=>String(v??'').replace(/[^a-z0-9]/gi,'').toLowerCase();
+    // Read the real labels from the whole header area, not only sheetMeta's guessed header row.
+    for(let r=1;r<=Math.min(Math.max(sh.rowCount||1,meta.headerRow+1),35);r++){
+      const row=sh.getRow(r);
+      for(let col=1;col<=Math.max(meta.cols,row.cellCount,sh.columnCount||1);col++){
+        const raw=valueOf(row.getCell(col)),x=norm(raw);
+        if(!x)continue;
+        if(x==='batch'||x.includes('batchnumber')||x==='batchno'||x.includes('lotnumber')||x==='lotno')batchCols.add(col);
+        if(x.includes('detailsmentiononcable')||x.includes('detailsmentionedoncable')||(x.includes('details')&&x.includes('mention')&&x.includes('cable')))onCableCols.add(col);
+        if(x.includes('meterlengthpresent')||x.includes('lengthmeterpresent')||(x.includes('meter')&&x.includes('length')&&x.includes('present')))meterPresentCols.add(col);
+      }
+    }
+    // Fallback to the detected table headers as well.
+    meta.headers.forEach((h,i)=>{const x=norm(h);if(x.includes('batch')||x.includes('lotnumber')||x==='lotno')batchCols.add(i+1);if(x.includes('details')&&x.includes('mention')&&x.includes('cable'))onCableCols.add(i+1);if(x.includes('meter')&&x.includes('length')&&x.includes('present'))meterPresentCols.add(i+1);});
+    const batch=String(batchNo??'').trim();
+    rows.forEach(r=>{
+      const row=sh.getRow(r);
+      batchCols.forEach(col=>{if(batch)row.getCell(col).value=batch;});
+      onCableCols.forEach(col=>row.getCell(col).value='Yes');
+      meterPresentCols.forEach(col=>row.getCell(col).value='Yes');
+      for(let col=1;col<=Math.max(meta.cols,row.cellCount);col++){const cell=row.getCell(col);cell.alignment={...(cell.alignment||{}),horizontal:'center',vertical:'middle'};}
+    });
+    // Some versions of the cable sheet keep Batch Number as a label/value pair above the table.
+    if(batch){
+      for(let r=1;r<=Math.min(sh.rowCount||1,35);r++){
+        const row=sh.getRow(r);
+        for(let col=1;col<=Math.max(meta.cols,row.cellCount);col++){
+          const label=norm(valueOf(row.getCell(col)));
+          if(label==='batchnumber'||label==='batchno'||label==='batch'){
+            const next=row.getCell(col+1);
+            if(!batchCols.has(col+1))next.value=batch;
+          }
+        }
+      }
+    }
+  }
   function updateButtons(){const has=!!state.selected;const main=$('mainAction');main.disabled=!has;main.style.display=state.mode==='automatic'?'none':'';main.textContent=state.mode==='demo'?'Download Demo Excel':'Download Manual Excel';const original=$('downloadOriginal');if(original)original.remove();}
   function setMode(mode){state.mode=mode;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));const t={demo:['Demo Report','Download the selected original sample workbook.'],automatic:['Automatic Report','Create clearly marked synthetic test readings using each field’s sample values.'],manual:['Manual Report','Enter actual inspection readings in the original workbook layout.']}[mode];$('modeTitle').textContent=t[0];$('modeDescription').textContent=t[1];state.autoPreview=null;state.autoWorkbook=null;state.workbook=null;renderModeOptions();updateButtons();}
   function renderModeOptions(){const box=$('modeOptions');if(!state.selected){box.innerHTML='<div class="notice">Select category and item first. The selected item details will update here in every report mode.</div>';return;}
