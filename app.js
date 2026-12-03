@@ -224,7 +224,7 @@
     const cableBatchNo=$('autoBatchNumber')?.value??state.cableBatchNumber??'';if(isCableTemplate())state.cableBatchNumber=cableBatchNo;
     wb.eachSheet(sh=>{
       if(state.autoSheetModes[sh.name]==='demo')return;
-      const m=sheetMeta(sh);if(isAnchorRodNutTemplate()){updatedSheets.push(sh.name);return;}const sixFtLadder=/6\s*ft\s*ladder/i.test(state.selected?.name||'')||/6\s*ft\s*ladder/i.test(state.selected?.category||'');const countEl=document.querySelector('.auto-sheet-count[data-sheet="'+sh.name+'"]');
+      const m=sheetMeta(sh);if(isAnchorRodNutTemplate()){updatedSheets.push(sh.name);return;}const sixFtLadder=/[68]\s*ft\s*ladder/i.test(state.selected?.name||'')||/[68]\s*ft\s*ladder/i.test(state.selected?.category||'');const countEl=document.querySelector('.auto-sheet-count[data-sheet="'+sh.name+'"]');
       const requestedCount=countEl&&String(countEl.value).trim()!==''?Number(countEl.value):NaN;let count=Math.max(1,Math.min(isWasherTemplate()?1000:500,Number.isFinite(requestedCount)?requestedCount:(get45x20SampleRows(m).length||m.rows.length||10)));if(isBubbleGuardTemplate()){const cfg=state.bubbleGuardSamples?.[sh.name]||{};count=[12,13,14,15,16].reduce((a,s)=>a+Math.max(0,Number(cfg[s])||0),0);if(!count)throw Error('Bubble Guard ke liye 12, 13, 14, 15 ya 16 mein se specification select karke sample count enter karein.');}
       updatedSheets.push(sh.name);
       const generatedRows=[];
@@ -296,7 +296,7 @@
     const ultraTechPowerGrout=/ultra\s*tech/i.test(state.selected?.name||'')||/ultra\s*tech/i.test(state.selected?.category||'');
     const ultraTechItemNameCol=ultraTechPowerGrout?m.headers.findIndex(h=>/item\s*(?:name|description)|material\s*name|product\s*name/i.test(String(h||'')))+1:0;
     const ultraTechItemName=ultraTechItemNameCol?m.rows.map(rr=>String(valueOf(m.sheet.getRow(rr).getCell(ultraTechItemNameCol))??'').trim()).find(v=>v!=='')||'':'';
-    const sixFtLadder=/6\s*ft\s*ladder/i.test(state.selected?.name||'')||/6\s*ft\s*ladder/i.test(state.selected?.category||'');
+    const sixFtLadder=/[68]\s*ft\s*ladder/i.test(state.selected?.name||'')||/[68]\s*ft\s*ladder/i.test(state.selected?.category||'');
     const ladderItemNameCol=sixFtLadder?m.headers.findIndex(h=>/item\s*(?:name|description)|material\s*name|product\s*name/i.test(String(h||'')))+1:0;
     const ladderItemName=ladderItemNameCol?m.rows.map(rr=>String(valueOf(m.sheet.getRow(rr).getCell(ladderItemNameCol))??'').trim()).find(v=>v!=='')||'':'';
     const platformSizeCol=sixFtLadder?m.headers.findIndex(h=>/top\s*plat(?:eform|form)\s*size/i.test(String(h||'')))+1:0;
