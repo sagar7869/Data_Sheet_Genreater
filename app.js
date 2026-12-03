@@ -52,7 +52,7 @@
       const difference=findLabel(t=>t.includes('differnece in quantity')||t.includes('difference in quantity'));
       const status=findLabel(t=>t==='status');
       if(multiplier&&count&&weight&&calculated&&invoice&&difference&&status){
-        return {type:'m10',dataStart:2,multiplierRow:multiplier.row,countRow:count.row,weightRow:weight.row,calculatedRow:calculated.row,invoiceRow:invoice.row,differenceRow:difference.row,statusRow:status.row,labelCol:multiplier.col-1,valueCol:multiplier.col};
+        return {type:'m10',dataStart:2,multiplierRow:multiplier.row,countRow:count.row,weightRow:weight.row,calculatedRow:calculated.row,invoiceRow:invoice.row,differenceRow:difference.row,statusRow:status.row,labelCol:multiplier.col,valueCol:multiplier.col+1};
       }
     }
     return null;
