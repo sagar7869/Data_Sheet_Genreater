@@ -123,7 +123,7 @@
     return '<div class="notice" style="margin-top:12px"><strong>Enter inspection quantities (4 fixed items)</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:10px">'+ANCHOR_QTY_KEYS.map(x=>'<label>'+esc(x.label)+'<input data-anchor-qty="'+x.key+'" type="number" min="0" step="1" required value="'+esc(state.anchorQuantities?.[x.key]??'')+'" placeholder="Enter quantity" style="display:block;width:100%;max-width:220px;padding:9px;border:1px solid #d3dde7;border-radius:8px"></label>').join('')+'</div></div>';
   }
   function applyAnchorInspectionReport(sh,dateString,quantities){
-    const norm=v=>String(v??'').replace(/\\s+/g,' ').trim().toLowerCase();
+    const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLowerCase();
     const headers={};let headerRow=0;
     for(let r=1;r<=Math.min(sh.rowCount||1,60);r++){
       const found={};sh.getRow(r).eachCell({includeEmpty:false},(cell,col)=>{const v=norm(valueOf(cell));if(v==='item sr.'||v==='item sr')found.sr=col;else if(v==='item description')found.desc=col;else if(v==='size / type'||v==='size/type')found.size=col;else if(v==='sample qty tested')found.qty=col;else if(v==='inspection result')found.result=col;else if(v==='link')found.link=col;});
