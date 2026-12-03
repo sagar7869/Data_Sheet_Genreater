@@ -111,7 +111,7 @@
   }
   function is16SqMmCable(){return /16\s*sq\s*mm\s*cable/i.test(state.selected?.name||'')||/16\s*sq\s*mm\s*cable/i.test(state.selected?.category||'');}
   function is4SqMmCable(){return /4\s*(?:\.0\s*)?sq\s*mm\s*cable/i.test(state.selected?.name||'')||/4\s*(?:\.0\s*)?sq\s*mm\s*cable/i.test(state.selected?.category||'');}
-  function isCableTemplate(){return isCableTemplate()||is4SqMmCable();}
+  function isCableTemplate(){return is16SqMmCable()||is4SqMmCable();}
   function is45x20Washer(){return /45\s*x\s*20\s*washer/i.test(state.selected?.name||'')||/45\s*x\s*20\s*washer/i.test(state.selected?.category||'');}
   function isWasherTemplate(){return /washer|large\s*od/i.test(state.selected?.name||'')||/washer|large\s*od/i.test(state.selected?.category||'');}
   function isAnchorRodNutTemplate(){return /anchor\s*rod\s*and\s*nut/i.test(state.selected?.name||'')||/anchor\s*rod\s*and\s*nut/i.test(state.selected?.category||'');}
