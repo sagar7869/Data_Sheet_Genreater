@@ -99,14 +99,14 @@
       sh.getCell(info.statusRow,c).value=difference>0?'Excess':difference<0?'Short':'Match';
     }
   }
-  function setWorkbookDates(wb,dateString=todayISO(),onlySheets=null,mfdDateString=todayISO()){
+  function setWorkbookDates(wb,dateString=todayISO(),onlySheets=null,mfdDateString=todayISO(),rowMap=null){
     const reportDate=new Date(dateString+'T00:00:00'),mfdDate=new Date(mfdDateString+'T00:00:00');
     const fmtReport=d=>`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
     const fmtMfd=d=>d.toLocaleString('en-US',{month:'short',year:'numeric'});
     wb.eachSheet(sh=>{
       if(onlySheets&&!onlySheets.includes(sh.name))return;
-      const meta=sheetMeta(sh);
-      meta.headers.forEach((h,i)=>{if(!isDateHeader(h))return;const isMfd=/mfd|manufactur|mfg/i.test(h),value=isMfd?fmtMfd(mfdDate):fmtReport(reportDate);for(const r of meta.rows){if(/weightcount/i.test(sh.name)&&(!valueOf(sh.getRow(r).getCell(1))||!valueOf(sh.getRow(r).getCell(3))))continue;const cell=sh.getRow(r).getCell(i+1);if(!isFormula(cell))cell.value=value;}});
+      const meta=sheetMeta(sh),targetRows=rowMap?.[sh.name]||meta.rows;
+      meta.headers.forEach((h,i)=>{if(!isDateHeader(h))return;const isMfd=/mfd|manufactur|mfg/i.test(h),value=isMfd?fmtMfd(mfdDate):fmtReport(reportDate);for(const r of targetRows){if(/weightcount/i.test(sh.name)&&(!valueOf(sh.getRow(r).getCell(1))||!valueOf(sh.getRow(r).getCell(3))))continue;const cell=sh.getRow(r).getCell(i+1);if(!isFormula(cell))cell.value=value;}});
       sh.eachRow({includeEmpty:false},(row,r)=>{row.eachCell({includeEmpty:false},(cell,col)=>{const v=String(valueOf(cell)).toLowerCase();if(v.includes('inspection date')&&col<sh.columnCount){const target=row.getCell(col+1);if(!isFormula(target))target.value=reportDate;}});});
     });
   }
@@ -140,16 +140,23 @@
       const count=Math.max(1,Math.min(500,Number(countEl&&countEl.value)||m.rows.length||10));
       updatedSheets.push(sh.name);
       const generatedRows=[];
-      const itemCols=m.headers.map((h,i)=>/^(item name|item description|material name)$/i.test(String(h).trim())?i+1:0).filter(Boolean);
+      const originalLastRow=sh.rowCount;
+      const itemCols=m.headers.map((h,i)=>/(item\\s*name|item\\s*description|material\\s*name|product\\s*name)/i.test(String(h).trim())?i+1:0).filter(Boolean);
+      const serialCols=m.headers.map((h,i)=>/(^|\\b)(sr\\s*\\.?\\s*no\\.?|s\\.?\\s*no\\.?|serial\\s*(no\\.?|number)|serial\\s*#)(\\b|$)/i.test(String(h).trim())?i+1:0).filter(Boolean);
       const itemDefaults={};itemCols.forEach(col=>{for(const rr of m.rows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''){itemDefaults[col]=val;break;}}});
+      const serialDefaults={};serialCols.forEach(col=>{for(const rr of m.rows){const val=valueOf(sh.getRow(rr).getCell(col));if(val!==''){serialDefaults[col]=val;break;}}});
+      const nextSerial=(sample,index)=>{const s=String(sample??'').trim(),match=s.match(/^(\\D*?)(\\d+)(\\D*)$/);if(!match)return index+1;return match[1]+String(Number(match[2])+index).padStart(match[2].length,'0')+match[3];};
       for(let ix=0;ix<count;ix++){
         const r=m.headerRow+1+ix;generatedRows.push(r);
+        const row=sh.getRow(r);
+        if(r>originalLastRow&&m.rows.length){const source=sh.getRow(m.rows[ix%m.rows.length]);row.height=source.height;for(let col=1;col<=m.cols;col++){const src=source.getCell(col),dst=row.getCell(col);dst.style=JSON.parse(JSON.stringify(src.style||{}));if(src.numFmt)dst.numFmt=src.numFmt;}}
         for(let col=1;col<=m.cols;col++){
-          const cell=sh.getRow(r).getCell(col),f=ranges.find(x=>x.sheet===sh.name&&x.col===col);
+          const cell=row.getCell(col),f=ranges.find(x=>x.sheet===sh.name&&x.col===col);
           const washerInfo=getWasherSummaryInfo(sh);
           if(washerInfo?.type==='m10'&&col===6)continue;
           if(itemDefaults[col]!==undefined)cell.value=itemDefaults[col];
-          if(f&&!isFormula(cell)){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples);cell.value=p&&p.suffix?String(v)+p.suffix:v;}
+          if(serialDefaults[col]!==undefined)cell.value=nextSerial(serialDefaults[col],ix);
+          if(f&&!isFormula(cell)){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples),suffix=f.suffix||p?.suffix||'';cell.value=suffix?String(v)+suffix:v;}
           cell.alignment={...(cell.alignment||{}),horizontal:'center',vertical:'middle'};
         }
       }
@@ -165,7 +172,7 @@
       // ExcelJS can retain trailing styled/empty rows after spliceRows; preserve the washer summary cells as well as selected sample rows.
       if(Array.isArray(sh._rows)&&sh._rows.length>keepThrough)sh._rows.length=keepThrough;
     });
-    setWorkbookDates(wb,$('autoDate').value||todayISO(),updatedSheets,$('autoMfdDate').value||todayISO());wb.calcProperties.fullCalcOnLoad=true;wb.calcProperties.forceFullCalc=true;
+    setWorkbookDates(wb,$('autoDate').value||todayISO(),updatedSheets,$('autoMfdDate').value||todayISO(),Object.fromEntries(updatedSheets.map(sn=>[sn,Array.from({length:Math.max(1,Math.min(500,Number(document.querySelector('.auto-sheet-count[data-sheet="'+sn+'"]')?.value)||10))},(_,i)=>{const meta=sheetMeta(wb.getWorksheet(sn));return meta.headerRow+1+i;})])));wb.calcProperties.fullCalcOnLoad=true;wb.calcProperties.forceFullCalc=true;
     state.autoPreview={wb,updatedSheets};renderPreview(wb);updateButtons();status('Preview ready. Only the selected sample rows are included in updated worksheets.');
   }catch(e){status(e.message,true);}}
   function renderPreview(wb){const host=$('previewArea');let html='<div class="notice"><strong>Excel-style preview</strong> — Synthetic test data only. Updated worksheets show only the selected sample rows.</div><div class="actions">';wb.eachSheet(sh=>{html+='<button type="button" class="secondary preview-tab" data-sheet="'+esc(sh.name)+'">'+esc(sh.name)+'</button>';});html+='</div><div id="previewSheet" style="overflow:auto;max-height:420px"></div><div class="actions"><button type="button" class="primary" id="downloadPreview">Download Excel</button></div>';host.innerHTML=html;const tabs=[...host.querySelectorAll('.preview-tab')];tabs.forEach(btn=>btn.onclick=()=>{tabs.forEach(x=>x.style.background=x===btn?'#eaf4ff':'#fff');const sh=wb.getWorksheet(btn.dataset.sheet),m=sheetMeta(sh),isDemo=state.autoSheetModes[sh.name]==='demo';const count=Math.max(1,Number(document.querySelector('.auto-sheet-count[data-sheet="'+sh.name+'"]')?.value)||m.rows.length||10),wi=getWasherSummaryInfo(sh),last=isDemo?sh.rowCount:Math.max(m.headerRow+count,wi?.type==='m10'?wi.statusRow:wi?.type==='side'?wi.dataRow:0);let t='<table style="border-collapse:collapse;min-width:100%;font-size:12px"><tbody>';for(let r=1;r<=Math.min(sh.rowCount,last);r++){t+='<tr>';for(let col=1;col<=Math.max(m.cols,sh.getRow(r).cellCount);col++){const cell=sh.getRow(r).getCell(col),v=valueOf(cell);t+='<td style="border:1px solid #d7e0e8;padding:7px;white-space:nowrap;background:'+(r===m.headerRow?'#edf3f8':'#fff')+'">'+esc(v)+'</td>';}t+='</tr>';}t+='</tbody></table>';$('previewSheet').innerHTML=t;});if(tabs[0])tabs[0].click();$('downloadPreview').addEventListener('click',downloadAuto);}
