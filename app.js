@@ -26,6 +26,50 @@
   function findHeader(sheet){if(/washer\s*specification/i.test(sheet.name)){const row=sheet.getRow(2);let count=0,max=0;row.eachCell({includeEmpty:false},(cell,col)=>{if(valueOf(cell)!==''){count++;max=Math.max(max,col);}});if(count>=2)return {row:2,score:count*3,cols:max};}let best={row:1,score:-1,cols:1};const end=Math.min(sheet.rowCount||30,30);for(let r=1;r<=end;r++){const row=sheet.getRow(r);let strings=0,non=0,max=0;row.eachCell({includeEmpty:false},(c,col)=>{const v=valueOf(c);if(v!==''){non++;max=Math.max(max,col);if(typeof v==='string'&&!/^\d+(\.\d+)?$/.test(v.trim()))strings++;}});const score=strings*3+non;if(strings>=2&&score>best.score)best={row:r,score,cols:max};}const first=sheet.getRow(1);let firstStrings=0,firstMax=0;first.eachCell({includeEmpty:false},(c,col)=>{if(valueOf(c)!==''){firstMax=Math.max(firstMax,col);if(typeof valueOf(c)==='string')firstStrings++;}});if(firstStrings>=3)return {row:1,score:firstStrings*3,cols:firstMax};const second=sheet.getRow(2);let secondStrings=0,secondMax=0;second.eachCell({includeEmpty:false},(c,col)=>{if(valueOf(c)!==''){secondMax=Math.max(secondMax,col);if(typeof valueOf(c)==='string')secondStrings++;}});if(secondStrings>=2&&firstStrings<=2)return {row:2,score:secondStrings*3,cols:secondMax};const chosen=sheet.getRow(best.row);let headerMax=0;chosen.eachCell({includeEmpty:false},(c,col)=>{if(valueOf(c)!=='')headerMax=Math.max(headerMax,col);});return {row:best.row,score:best.score,cols:headerMax||best.cols};}
   function sheetMeta(sheet){const h=findHeader(sheet),headers=[];for(let c=1;c<=h.cols;c++){let v=valueOf(sheet.getRow(h.row).getCell(c));headers.push(String(v||`Column ${c}`).replace(/\s+/g,' ').trim());}const rows=[];for(let r=h.row+1;r<=Math.max(sheet.rowCount,h.row+1);r++){const row=sheet.getRow(r);if(rowHasValues(row))rows.push(r);}return {sheet,headerRow:h.row,headers,rows,cols:h.cols};}
   function isDateHeader(s){return /date/i.test(s);}
+  function getWasherSummaryInfo(sh){
+    const norm=v=>String(v??'').replace(/\\s+/g,' ').trim().toLowerCase();
+    for(let r=1;r<=Math.min(sh.rowCount||20,20);r++){
+      const vals=[];sh.getRow(r).eachCell({includeEmpty:false},(c,col)=>vals.push({col,text:norm(valueOf(c))}));
+      const find=patterns=>{const x=vals.find(v=>patterns.some(p=>p.test(v.text)));return x?x.col:0;};
+      const item=find([/^item name$/]),invoice=find([/total qty.*invoice/]);
+      if(item&&invoice){
+        return {type:'side',headerRow:r,dataRow:r+1,itemCol:item,bagsCol:find([/no\. of bags/]),invoiceCol:invoice,weightCol:find([/total weight.*warehouse/]),pcsCol:find([/qty in 1\s*kg/]),totalCol:find([/total qty.*warehouse/]),differenceCol:find([/difference.*quantity/]),remarkCol:find([/^remark$/])};
+      }
+    }
+    if(/weightcount/i.test(sh.name)){
+      const labels=[];for(let r=1;r<=Math.min(sh.rowCount||20,20);r++)labels.push(norm(valueOf(sh.getCell(r,9))));
+      if(labels.some(x=>x.includes('washer multiplier'))&&labels.some(x=>x.includes('quantity in invoice')))return {type:'m10',dataStart:2,multiplierRow:3,countRow:4,weightRow:5,calculatedRow:6,invoiceRow:7,differenceRow:8,statusRow:9,labelCol:9,valueCol:10};
+    }
+    return null;
+  }
+  function applyWasherCalculations(sh,rows,invoiceValue){
+    const info=getWasherSummaryInfo(sh);if(!info||!rows||!rows.length)return;
+    const refs=col=>rows.map(r=>sh.getCell(r,col).address).join(',');
+    const sumFormula=col=>'SUM('+refs(col)+')';
+    const countFormula=col=>'COUNT('+refs(col)+')';
+    const avgFormula=col=>'IFERROR(AVERAGE('+refs(col)+'),0)';
+    if(info.type==='side'){
+      const r=info.dataRow;
+      if(info.itemCol&&valueOf(sh.getCell(r,info.itemCol))==='')sh.getCell(r,info.itemCol).value=valueOf(sh.getCell(rows[0],3))||state.selected?.name||'';
+      sh.getCell(r,info.bagsCol).value={formula:countFormula(4)};
+      if(invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!=='')sh.getCell(r,info.invoiceCol).value=Number(invoiceValue);
+      sh.getCell(r,info.weightCol).value={formula:sumFormula(4)};
+      sh.getCell(r,info.pcsCol).value={formula:avgFormula(5)};
+      sh.getCell(r,info.totalCol).value={formula:sh.getCell(r,info.weightCol).address+'*'+sh.getCell(r,info.pcsCol).address};
+      sh.getCell(r,info.differenceCol).value={formula:sh.getCell(r,info.totalCol).address+'-'+sh.getCell(r,info.invoiceCol).address};
+      sh.getCell(r,info.remarkCol).value={formula:'IF('+sh.getCell(r,info.differenceCol).address+'<0,"Short",IF('+sh.getCell(r,info.differenceCol).address+'>0,"Excess","Match"))'};
+    }else if(info.type==='m10'){
+      const c=info.valueCol, d=4, e=5;
+      rows.forEach(r=>{sh.getCell(r,6).value={formula:sh.getCell(r,d).address+'*'+sh.getCell(r,e).address};});
+      sh.getCell(info.multiplierRow,c).value={formula:avgFormula(e)};
+      sh.getCell(info.countRow,c).value={formula:countFormula(d)};
+      sh.getCell(info.weightRow,c).value={formula:sumFormula(d)};
+      sh.getCell(info.calculatedRow,c).value={formula:sh.getCell(info.weightRow,c).address+'*'+sh.getCell(info.multiplierRow,c).address};
+      if(invoiceValue!==undefined&&invoiceValue!==null&&invoiceValue!=='')sh.getCell(info.invoiceRow,c).value=Number(invoiceValue);
+      sh.getCell(info.differenceRow,c).value={formula:sh.getCell(info.calculatedRow,c).address+'-'+sh.getCell(info.invoiceRow,c).address};
+      sh.getCell(info.statusRow,c).value={formula:'IF('+sh.getCell(info.differenceRow,c).address+'>0,"Excess",IF('+sh.getCell(info.differenceRow,c).address+'<0,"Short","Match"))'};
+    }
+  }
   function setWorkbookDates(wb,dateString=todayISO(),onlySheets=null){
     const d=new Date(dateString+'T00:00:00');
     wb.eachSheet(sh=>{
@@ -65,17 +109,23 @@
       const m=sheetMeta(sh),countEl=document.querySelector('.auto-sheet-count[data-sheet="'+sh.name+'"]');
       const count=Math.max(1,Math.min(500,Number(countEl&&countEl.value)||m.rows.length||10));
       updatedSheets.push(sh.name);
+      const generatedRows=[];
       for(let ix=0;ix<count;ix++){
-        const r=m.headerRow+1+ix;
+        const r=m.headerRow+1+ix;generatedRows.push(r);
         for(let col=1;col<=m.cols;col++){
           const cell=sh.getRow(r).getCell(col),f=ranges.find(x=>x.sheet===sh.name&&x.col===col);
+          const washerInfo=getWasherSummaryInfo(sh);
+          if(washerInfo?.type==='m10'&&col===6)continue;
           if(f&&!isFormula(cell)){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples);cell.value=p&&p.suffix?String(v)+p.suffix:v;}
         }
       }
+      const washerInfo=getWasherSummaryInfo(sh);
+      if(washerInfo)applyWasherCalculations(sh,generatedRows);
       const lastDataRow=m.headerRow+count;
-      if(sh.rowCount>lastDataRow)sh.spliceRows(lastDataRow+1,sh.rowCount-lastDataRow);
-      // ExcelJS can retain trailing styled/empty rows after spliceRows; force the worksheet row array to the requested data boundary before export.
-      if(Array.isArray(sh._rows)&&sh._rows.length>lastDataRow)sh._rows.length=lastDataRow;
+      const keepThrough=washerInfo?.type==='m10'?Math.max(lastDataRow,washerInfo.statusRow):(washerInfo?.type==='side'?Math.max(lastDataRow,washerInfo.dataRow):lastDataRow);
+      if(sh.rowCount>keepThrough)sh.spliceRows(keepThrough+1,sh.rowCount-keepThrough);
+      // ExcelJS can retain trailing styled/empty rows after spliceRows; preserve the washer summary cells as well as selected sample rows.
+      if(Array.isArray(sh._rows)&&sh._rows.length>keepThrough)sh._rows.length=keepThrough;
     });
     setWorkbookDates(wb,$('autoDate').value||todayISO(),updatedSheets);
     state.autoPreview={wb,updatedSheets};renderPreview(wb);updateButtons();status('Preview ready. Only the selected sample rows are included in updated worksheets.');
@@ -84,7 +134,7 @@
   async function downloadAuto(){if(!state.autoPreview){await generatePreview();if(!state.autoPreview)return;}try{const out=await state.autoPreview.wb.xlsx.writeBuffer();download(new Blob([out],{type:MIME}),`SYNTHETIC_TEST_${safe(state.selected.name)}.xlsx`);status('Synthetic test workbook downloaded. Not an actual QC record.');}catch(e){status(e.message,true);}}
   function draftKey(){return 'qcDraft_v2_'+state.selected.file;}
   function getCellKey(sheet,row,col){return `${sheet}|${row}|${col}`;}
-  function restoreDraft(){state.draftKey=draftKey();try{const saved=JSON.parse(localStorage.getItem(state.draftKey)||'{}');state.draftValues=saved.values||{};state.manualRows=saved.manualRows||{};state.washerQtyPerKg=saved.washerQtyPerKg||{};}catch{state.draftValues={};state.manualRows={};} }
+  function restoreDraft(){state.draftKey=draftKey();try{const saved=JSON.parse(localStorage.getItem(state.draftKey)||'{}');state.draftValues=saved.values||{};state.manualRows=saved.manualRows||{};state.washerQtyPerKg=saved.washerQtyPerKg||{};state.washerInvoiceQty=saved.washerInvoiceQty||{};}catch{state.draftValues={};state.manualRows={};} }
   function setInputValue(input,cell){const k=getCellKey(input.dataset.sheet,+input.dataset.row,+input.dataset.col);if(Object.prototype.hasOwnProperty.call(state.draftValues,k))input.value=state.draftValues[k];else input.value=String(valueOf(cell));}
   function buildManualEditor(wb){
     const root=$('manualEditor');root.innerHTML='';const metas=[];wb.eachSheet(sh=>{const m=sheetMeta(sh);if(m.headers.some(x=>x))metas.push(m);});
@@ -102,7 +152,10 @@
     const washerData=m.headers.some(h=>/total weight|pcs in 1\s*kg|total quantity/i.test(h));
     const washerSpec=/washer\s*specification/i.test(m.sheet.name);
     if(washerData){const dash=document.createElement('div');dash.className='notice';dash.style.cssText='display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 14px';dash.innerHTML='<strong>Washer Summary</strong><span>Total Weight: <b id="washerTotalWeight">0.00 Kg</b></span><span>Total Quantity: <b id="washerTotalQty">0 Pcs</b></span><span>Pcs / Kg: <b id="washerPcsKg">—</b></span>';pane.appendChild(dash);
-      const calc=document.createElement('div');calc.className='notice';calc.innerHTML='<strong>Pcs in 1 Kg calculator</strong><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><label>Sample pieces <input id="samplePieces" type="number" min="0" step="any" style="width:110px"></label><label>Sample weight (grams) <input id="sampleWeight" type="number" min="0" step="any" style="width:130px"></label><label>Calculated Pcs in 1 Kg <input id="pcsPerKg" readonly style="width:130px;background:#f3f7fb"></label></div><small>Pieces × 1000 ÷ sample weight (grams). Same value fills every displayed row.</small>';pane.appendChild(calc);state.washerQtyPerKg=state.washerQtyPerKg||{};const old=state.washerQtyPerKg[m.sheet.name]||{};$('samplePieces').value=old.pieces||'';$('sampleWeight').value=old.grams||'';}
+      const calc=document.createElement('div');calc.className='notice';calc.innerHTML='<strong>Pcs in 1 Kg calculator</strong><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><label>Sample pieces <input id="samplePieces" type="number" min="0" step="any" style="width:110px"></label><label>Sample weight (grams) <input id="sampleWeight" type="number" min="0" step="any" style="width:130px"></label><label>Calculated Pcs in 1 Kg <input id="pcsPerKg" readonly style="width:130px;background:#f3f7fb"></label></div><small>Pieces × 1000 ÷ sample weight (grams). Same value fills every displayed row.</small>';pane.appendChild(calc);state.washerQtyPerKg=state.washerQtyPerKg||{};const old=state.washerQtyPerKg[m.sheet.name]||{};$('samplePieces').value=old.pieces||'';$('sampleWeight').value=old.grams||'';
+      const summaryInfo=getWasherSummaryInfo(m.sheet);
+      if(summaryInfo){state.washerInvoiceQty=state.washerInvoiceQty||{};const invoiceCell=summaryInfo.type==='side'?m.sheet.getCell(summaryInfo.dataRow,summaryInfo.invoiceCol):m.sheet.getCell(summaryInfo.invoiceRow,summaryInfo.valueCol);if(state.washerInvoiceQty[m.sheet.name]===undefined)state.washerInvoiceQty[m.sheet.name]=valueOf(invoiceCell);const invoiceBox=document.createElement('label');invoiceBox.style.cssText='display:inline-flex;gap:8px;align-items:center;margin:10px 0;font-weight:600';invoiceBox.innerHTML='Total Qty (Invoice) <input id="washerInvoiceQty" type="number" min="0" step="any" style="width:150px;padding:8px;border:1px solid #d3dde7;border-radius:7px">';pane.appendChild(invoiceBox);$('washerInvoiceQty').value=state.washerInvoiceQty[m.sheet.name]??'';$('washerInvoiceQty').oninput=()=>{state.washerInvoiceQty[m.sheet.name]=$('washerInvoiceQty').value;};}
+    }
     const actions=document.createElement('div');actions.className='actions';actions.innerHTML='<label>Add rows <input id="addRowCount" type="number" min="1" max="500" value="1" style="width:70px;padding:7px"></label><button type="button" class="secondary" id="addRowsBtn">Add Rows</button>';pane.appendChild(actions);
     const box=document.createElement('div');box.style.overflowX='auto';const table=document.createElement('table');table.style.cssText='border-collapse:collapse;width:100%;font-size:12px;margin-top:12px';const head=document.createElement('tr');m.headers.forEach(h=>{const th=document.createElement('th');th.textContent=h;th.style.cssText='border:1px solid #dfe7ef;padding:7px;background:#edf3f8';head.appendChild(th);});const actionHead=document.createElement('th');actionHead.textContent='Action';actionHead.style.cssText='border:1px solid #dfe7ef;padding:7px;background:#edf3f8';head.appendChild(actionHead);table.appendChild(head);
     const updateDashboard=()=>{if(!washerData)return;let totalW=0,totalQ=0,pcsKg=0;table.querySelectorAll('tr[data-data-row]').forEach(tr=>tr.querySelectorAll('input[data-col]').forEach(inp=>{const h=m.headers[Number(inp.dataset.col)-1]||'',v=Number(inp.value);if(Number.isFinite(v)){if(/total weight/i.test(h))totalW+=v;if(/total quantity/i.test(h))totalQ+=v;if(/pcs in 1\s*kg/i.test(h))pcsKg=v;}}));if(!totalQ&&pcsKg)totalQ=totalW*pcsKg;$('washerTotalWeight').textContent=totalW.toFixed(2)+' Kg';$('washerTotalQty').textContent=Math.round(totalQ).toLocaleString('en-IN')+' Pcs';$('washerPcsKg').textContent=pcsKg?pcsKg.toFixed(2):'—';};
@@ -116,7 +169,9 @@
   async function loadManual(){showItemLoading();try{status('Opening selected workbook…');const wb=await readWorkbook();state.workbook=wb;restoreDraft();buildManualEditor(wb);status(Object.keys(state.draftValues).length?'Saved partial draft loaded. Continue editing and save again.':'Manual entry loaded. Blank entry fields are ready.');}catch(e){status(e.message,true);}finally{hideItemLoading();}}
   function saveDraft(show=true){if(!state.selected)return;document.querySelectorAll('#manualEditor input[data-sheet]').forEach(inp=>state.draftValues[getCellKey(inp.dataset.sheet,+inp.dataset.row,+inp.dataset.col)]=inp.value);try{localStorage.setItem(draftKey(),JSON.stringify({values:state.draftValues,manualRows:state.manualRows,washerQtyPerKg:state.washerQtyPerKg}));if(show)status('Partial draft saved in this browser. You can reopen it later on this device.');}catch(e){status('Draft save nahi hua: browser storage full/disabled.',true);}}
   function parseValue(old,v){if(v==='')return null;if(typeof old==='number'||(typeof old==='string'&&old.trim()!==''&&!Number.isNaN(Number(old)))){const n=Number(v);return Number.isFinite(n)?n:v;}return v;}
-  async function downloadManual(){try{if(!state.workbook)await loadManual();if(!state.workbook)return;saveDraft(false);const wb=state.workbook;for(const meta of (state.manualMetas||[])){const extra=state.manualRows[meta.sheet.name]?.extraHeaders||[];extra.forEach((h,i)=>{meta.sheet.getRow(meta.headerRow).getCell(meta.cols+i+1).value=h;});}for(const meta of (state.manualMetas||[])){if(state.manualSheetModes&&state.manualSheetModes[meta.sheet.name]==='demo')continue;(state.manualVisibleRows?.[meta.sheet.name]||[]).forEach(r=>{for(let col=1;col<=meta.cols;col++){const cell=meta.sheet.getRow(r).getCell(col),key=getCellKey(meta.sheet.name,r,col);if(!isFormula(cell))cell.value=state.draftValues[key]??null;}});}for(const [k,v] of Object.entries(state.draftValues)){const [sn,r,c]=k.split('|');const sh=wb.getWorksheet(sn);if(!sh)continue;const cell=sh.getRow(+r).getCell(+c);if(!isFormula(cell))cell.value=parseValue(cell.value,v);}setWorkbookDates(wb,$('manualDate')?.value||todayISO(),(state.manualMetas||[]).filter(m=>!state.manualSheetModes||state.manualSheetModes[m.sheet.name]!=='demo').map(m=>m.sheet.name));wb.calcProperties.fullCalcOnLoad=true;wb.calcProperties.forceFullCalc=true;const out=await wb.xlsx.writeBuffer();download(new Blob([out],{type:MIME}),`MANUAL_${safe(state.selected.name)}.xlsx`);status('Manual report downloaded. Partial draft remains saved for later editing.');}catch(e){status(e.message,true);}}
+  async function downloadManual(){try{if(!state.workbook)await loadManual();if(!state.workbook)return;saveDraft(false);const wb=state.workbook;for(const meta of (state.manualMetas||[])){const extra=state.manualRows[meta.sheet.name]?.extraHeaders||[];extra.forEach((h,i)=>{meta.sheet.getRow(meta.headerRow).getCell(meta.cols+i+1).value=h;});}for(const meta of (state.manualMetas||[])){if(state.manualSheetModes&&state.manualSheetModes[meta.sheet.name]==='demo')continue;(state.manualVisibleRows?.[meta.sheet.name]||[]).forEach(r=>{for(let col=1;col<=meta.cols;col++){const cell=meta.sheet.getRow(r).getCell(col),key=getCellKey(meta.sheet.name,r,col);if(!isFormula(cell))cell.value=state.draftValues[key]??null;}});}for(const [k,v] of Object.entries(state.draftValues)){const [sn,r,c]=k.split('|');const sh=wb.getWorksheet(sn);if(!sh)continue;const cell=sh.getRow(+r).getCell(+c);if(!isFormula(cell))cell.value=parseValue(cell.value,v);}
+    for(const meta of (state.manualMetas||[])){if(state.manualSheetModes&&state.manualSheetModes[meta.sheet.name]==='demo')continue;const info=getWasherSummaryInfo(meta.sheet);if(info){const rows=state.manualVisibleRows?.[meta.sheet.name]||[];applyWasherCalculations(meta.sheet,rows,state.washerInvoiceQty?.[meta.sheet.name]);}}
+    setWorkbookDates(wb,$('manualDate')?.value||todayISO(),(state.manualMetas||[]).filter(m=>!state.manualSheetModes||state.manualSheetModes[m.sheet.name]!=='demo').map(m=>m.sheet.name));wb.calcProperties.fullCalcOnLoad=true;wb.calcProperties.forceFullCalc=true;const out=await wb.xlsx.writeBuffer();download(new Blob([out],{type:MIME}),`MANUAL_${safe(state.selected.name)}.xlsx`);status('Manual report downloaded. Partial draft remains saved for later editing.');}catch(e){status(e.message,true);}}
   function mainAction(){if(state.mode==='demo')downloadDemo();else if(state.mode==='automatic')downloadAuto();else downloadManual();}
   document.addEventListener('DOMContentLoaded',()=>{const spinCss=document.createElement('style');spinCss.textContent='@keyframes qcSpin{to{transform:rotate(360deg)}}';document.head.appendChild(spinCss);$('categorySelect').addEventListener('change',fillItems);$('itemSelect').addEventListener('change',async()=>{const i=Number($('itemSelect').value);state.selected=Number.isInteger(i)?state.templates[i]:null;state.workbook=null;state.autoWorkbook=null;state.autoPreview=null;if(!state.selected){hideItemLoading();renderModeOptions();updateButtons();return;}showItemLoading();renderModeOptions();updateButtons();status('Loading selected item…');if(state.mode==='demo'){try{await readWorkbook();status('Item loaded. Original demo is ready.');}catch(e){status(e.message,true);}finally{hideItemLoading();}}else status('Selected: '+state.selected.name+'. Loading workbook fields…');});document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));$('mainAction').addEventListener('click',mainAction);setMode('demo');loadManifest();});
 })();
