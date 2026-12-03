@@ -37,8 +37,19 @@
       }
     }
     if(/weightcount/i.test(sh.name)){
-      const labels=[];for(let r=1;r<=Math.min(sh.rowCount||20,20);r++)labels.push(norm(valueOf(sh.getCell(r,9))));
-      if(labels.some(x=>x.includes('washer multiplier'))&&labels.some(x=>x.includes('quantity in invoice')))return {type:'m10',dataStart:2,multiplierRow:3,countRow:4,weightRow:5,calculatedRow:6,invoiceRow:7,differenceRow:8,statusRow:9,labelCol:9,valueCol:10};
+      const labelRows={};
+      sh.eachRow({includeEmpty:false},(row,r)=>{row.eachCell({includeEmpty:false},(cell,col)=>{const t=norm(valueOf(cell));if(t)labelRows[t]={row:r,col};});});
+      const findLabel=fn=>Object.entries(labelRows).find(([t])=>fn(t))?.[1];
+      const multiplier=findLabel(t=>t.includes('washer multiplier'));
+      const count=findLabel(t=>t.includes('total entries')||t.includes('total count'));
+      const weight=findLabel(t=>t.includes('total weight')&&t.includes('kg'));
+      const calculated=findLabel(t=>t.includes('calculated total'));
+      const invoice=findLabel(t=>t.includes('quantity in invoice'));
+      const difference=findLabel(t=>t.includes('differnece in quantity')||t.includes('difference in quantity'));
+      const status=findLabel(t=>t==='status');
+      if(multiplier&&count&&weight&&calculated&&invoice&&difference&&status){
+        return {type:'m10',dataStart:2,multiplierRow:multiplier.row,countRow:count.row,weightRow:weight.row,calculatedRow:calculated.row,invoiceRow:invoice.row,differenceRow:difference.row,statusRow:status.row,labelCol:multiplier.col-1,valueCol:multiplier.col};
+      }
     }
     return null;
   }
@@ -89,7 +100,7 @@
     wb.eachSheet(sh=>{
       if(onlySheets&&!onlySheets.includes(sh.name))return;
       const meta=sheetMeta(sh);
-      meta.headers.forEach((h,i)=>{if(isDateHeader(h)){for(const r of meta.rows){const c=sh.getRow(r).getCell(i+1);if(!isFormula(c)){if(typeof c.value==='string')c.value=`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;else c.value=d;}}}});
+      meta.headers.forEach((h,i)=>{if(isDateHeader(h)){for(const r of meta.rows){if(/weightcount/i.test(sh.name)&&(!valueOf(sh.getRow(r).getCell(1))||!valueOf(sh.getRow(r).getCell(3))))continue;const c=sh.getRow(r).getCell(i+1);if(!isFormula(c)){if(typeof c.value==='string')c.value=`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;else c.value=d;}}}});
       // Covers cover-page / inspection metadata such as "Inspection Date:" in anchor-rod template.
       sh.eachRow({includeEmpty:false},(row,r)=>{row.eachCell({includeEmpty:false},(c,col)=>{const v=String(valueOf(c)).toLowerCase();if(v.includes('inspection date')&&col<sh.columnCount){const target=row.getCell(col+1);if(!isFormula(target))target.value=d;}});});
     });
