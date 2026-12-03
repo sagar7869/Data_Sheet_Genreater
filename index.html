@@ -19,9 +19,9 @@
   <main>
     <section class="intro"><div class="eyebrow">Quality control workspace</div><h2>Generate your inspection report</h2><p>Choose an item, select a report mode and prepare your Excel file.</p></section>
     <div class="layout">
-      <aside class="panel"><div class="panel-head"><h3>1. Select item</h3><p>Choose the category and its Excel template.</p></div><div class="panel-body">
-        <label class="field"><span>Category</span><select id="categorySelect"><option value="">Loading categories…</option></select></label>
-        <label class="field"><span>Item / Template</span><select id="itemSelect" disabled><option value="">Select category first</option></select></label>
+      <aside class="panel"><div class="panel-head"><h3>1. Select item</h3><p>Search and select your Excel template.</p></div><div class="panel-body">
+        <label class="field"><span>Item / Template</span><input id="itemSearch" type="search" list="itemSuggestions" placeholder="Search item name…" autocomplete="off"><datalist id="itemSuggestions"></datalist></label>
+        <select id="itemSelect" hidden disabled><option value="">Select item</option></select>
         <div class="template-count"><span>Available templates</span><strong id="templateCount">17 Excel files</strong></div>
         <div class="help">The original template files are kept unchanged.</div>
       </div></aside>
