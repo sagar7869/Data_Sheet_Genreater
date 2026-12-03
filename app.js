@@ -72,7 +72,7 @@
   }
   function showManualSheet(m,i){
     const pane=$('manualSheetPane'),rows=state.manualVisibleRows[m.sheet.name]||[];pane.innerHTML='<div class="notice"><strong>'+esc(m.sheet.name)+'</strong> — '+rows.length+' blank sample rows</div>';
-    const washer=m.headers.some(h=>/pcs in 1\\s*kg|qty in 1\\s*kg/i.test(h));
+    const washer=m.headers.some(h=>/pcs in 1\s*kg|qty in 1\s*kg/i.test(h));
     if(washer){const calc=document.createElement('div');calc.className='notice';calc.innerHTML='<strong>Pcs in 1 Kg calculator</strong><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><label>Sample pieces <input id="samplePieces" type="number" min="0" step="any" style="width:110px"></label><label>Sample weight (grams) <input id="sampleWeight" type="number" min="0" step="any" style="width:130px"></label><label>Calculated Pcs in 1 Kg <input id="pcsPerKg" readonly style="width:130px;background:#f3f7fb"></label></div><small>Pieces × 1000 ÷ sample weight (grams). Same value fills every displayed row.</small>';pane.appendChild(calc);
       state.washerQtyPerKg=state.washerQtyPerKg||{};const old=state.washerQtyPerKg[m.sheet.name]||{};$('samplePieces').value=old.pieces||'';$('sampleWeight').value=old.grams||'';}
     const actions=document.createElement('div');actions.className='actions';actions.innerHTML='<label>Add rows <input id="addRowCount" type="number" min="1" max="500" value="1" style="width:70px;padding:7px"></label><button type="button" class="secondary" id="addRowsBtn">Add Rows</button>';pane.appendChild(actions);
