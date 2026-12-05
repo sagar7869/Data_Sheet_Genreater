@@ -161,7 +161,7 @@
   function rowContainsM10SectionLabel(row){
     let found=false;
     row.eachCell({includeEmpty:false},cell=>{
-      const value=String(valueOf(cell)??'').replace(/\\s+/g,' ').trim().toLowerCase();
+      const value=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();
       if(value==='large od m10'||value==='m10 large od')found=true;
     });
     return found;
