@@ -168,17 +168,25 @@
   }
   function getM10SampleRows(meta){
     const sh=meta.sheet,rows=[],itemCol=3;
+    // M10 WeightCount has a serial-number column; Washer Data has a different
+    // layout, so use its detected non-empty data rows instead of requiring A=serial.
+    if(!/weightcount/i.test(sh.name)){
+      for(const r of (meta.rows||[])){
+        const row=sh.getRow(r);
+        if(rowContainsWasherTotal(row)||rowContainsM10SectionLabel(row))break;
+        rows.push(r);
+      }
+      return rows;
+    }
     let baseName='';
     for(let r=meta.headerRow+1;r<=Math.max(sh.rowCount,meta.headerRow+1);r++){
       const row=sh.getRow(r);
       if(rowContainsWasherTotal(row)||rowContainsM10SectionLabel(row))break;
       const serial=String(valueOf(row.getCell(1))??'').trim();
       if(!serial||!Number.isFinite(Number(serial)))break;
-      if(/weightcount/i.test(sh.name)){
-        const itemName=String(valueOf(row.getCell(itemCol))??'').replace(/\s+/g,' ').trim().toLowerCase();
-        if(!baseName&&itemName)baseName=itemName;
-        if(itemName&&baseName&&itemName!==baseName)break;
-      }
+      const itemName=String(valueOf(row.getCell(itemCol))??'').replace(/\s+/g,' ').trim().toLowerCase();
+      if(!baseName&&itemName)baseName=itemName;
+      if(itemName&&baseName&&itemName!==baseName)break;
       rows.push(r);
     }
     return rows;
