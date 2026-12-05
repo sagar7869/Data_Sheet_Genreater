@@ -158,7 +158,24 @@
     for(let r=1;r<=Math.min(sh.rowCount,30);r++)sh.getRow(r).eachCell({includeEmpty:false},(cell,col)=>{if(norm(valueOf(cell)).startsWith('inspection date:')){const target=sh.getRow(r).getCell(col+1);target.value=new Date((dateString||todayISO())+'T00:00:00');target.numFmt='dd-mmm-yy';}if(norm(valueOf(cell)).startsWith('overall status:'))sh.getRow(r).getCell(col+1).value=allPass?'PASSED (100% OK)':'FAILED';});
   }
   function rowContainsWasherTotal(row){let total=false;row.eachCell({includeEmpty:false},cell=>{const v=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();if(v==='total'||/^total\s*(?:weight|qty|quantity)\b/.test(v)||/^grand\s*total\b/.test(v)||/^sub\s*total\b/.test(v)||/^summary(?:\s*&\s*metrics)?\b/.test(v)||/^difference\s*(?:quantity|qty)\b/.test(v))total=true;});return total;}
-  function getManualSampleRows(meta){return (meta.rows||[]).filter(r=>!rowContainsWasherTotal(meta.sheet.getRow(r))&&(!isM10LargeODTemplate()||isM10ActualDataRow(meta,r)));}
+  function getManualSampleRows(meta){
+    if(isM10LargeODTemplate()&&/weightcount/i.test(meta.sheet.name)){
+      const sh=meta.sheet,rows=[],itemCol=3;
+      let baseName='';
+      for(let r=meta.headerRow+1;r<=Math.max(sh.rowCount,meta.headerRow+1);r++){
+        const row=sh.getRow(r);
+        if(rowContainsWasherTotal(row))break;
+        const serial=String(valueOf(row.getCell(1))??'').trim();
+        if(!serial||!Number.isFinite(Number(serial)))break;
+        const itemName=String(valueOf(row.getCell(itemCol))??'').replace(/\\s+/g,' ').trim().toLowerCase();
+        if(!baseName&&itemName)baseName=itemName;
+        if(itemName&&baseName&&itemName!==baseName)break;
+        rows.push(r);
+      }
+      return rows;
+    }
+    return (meta.rows||[]).filter(r=>!rowContainsWasherTotal(meta.sheet.getRow(r))&&(!isM10LargeODTemplate()||isM10ActualDataRow(meta,r)));
+  }
   function isM10ActualDataRow(meta,r){
     if(!isM10LargeODTemplate())return true;
     const sh=meta.sheet,serial=valueOf(sh.getRow(r).getCell(1)),n=Number(String(serial??'').trim());
