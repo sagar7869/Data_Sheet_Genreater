@@ -157,7 +157,7 @@
     let allPass=true;for(const k of required){const v=norm(valueOf(sh.getRow(rows[k]).getCell(h.result)));if(v!=='pass'&&v!=='passed')allPass=false;}
     for(let r=1;r<=Math.min(sh.rowCount,30);r++)sh.getRow(r).eachCell({includeEmpty:false},(cell,col)=>{if(norm(valueOf(cell)).startsWith('inspection date:')){const target=sh.getRow(r).getCell(col+1);target.value=new Date((dateString||todayISO())+'T00:00:00');target.numFmt='dd-mmm-yy';}if(norm(valueOf(cell)).startsWith('overall status:'))sh.getRow(r).getCell(col+1).value=allPass?'PASSED (100% OK)':'FAILED';});
   }
-  function rowContainsWasherTotal(row){let total=false;row.eachCell({includeEmpty:false},cell=>{const v=String(valueOf(cell)??'').replace(/\\s+/g,' ').trim().toLowerCase();if(v==='total'||/^total\\s*(?:weight|qty|quantity)\\b/.test(v)||/^grand\\s*total\\b/.test(v)||/^sub\\s*total\\b/.test(v)||/^summary(?:\\s*&\\s*metrics)?\\b/.test(v)||/^difference\\s*(?:quantity|qty)\\b/.test(v))total=true;});return total;}
+  function rowContainsWasherTotal(row){let total=false;row.eachCell({includeEmpty:false},cell=>{const v=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();if(v==='total'||/^total\s*(?:weight|qty|quantity)\b/.test(v)||/^grand\s*total\b/.test(v)||/^sub\s*total\b/.test(v)||/^summary(?:\s*&\s*metrics)?\b/.test(v)||/^difference\s*(?:quantity|qty)\b/.test(v))total=true;});return total;}
   function getManualSampleRows(meta){return (meta.rows||[]).filter(r=>!rowContainsWasherTotal(meta.sheet.getRow(r))&&!(/m10/i.test(state.selected?.name||'')&&isM10LargeODTemplate()&&!isM10ActualDataRow(meta,r)));}
   function isM10ActualDataRow(meta,r){
     if(!isM10LargeODTemplate())return true;
