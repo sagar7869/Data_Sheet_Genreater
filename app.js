@@ -175,7 +175,7 @@
       const serial=String(valueOf(row.getCell(1))??'').trim();
       if(!serial||!Number.isFinite(Number(serial)))break;
       if(/weightcount/i.test(sh.name)){
-        const itemName=String(valueOf(row.getCell(itemCol))??'').replace(/\\s+/g,' ').trim().toLowerCase();
+        const itemName=String(valueOf(row.getCell(itemCol))??'').replace(/\s+/g,' ').trim().toLowerCase();
         if(!baseName&&itemName)baseName=itemName;
         if(itemName&&baseName&&itemName!==baseName)break;
       }
