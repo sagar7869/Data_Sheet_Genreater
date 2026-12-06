@@ -71,19 +71,19 @@
   <main>
     <section class="intro"><div class="eyebrow">Quality control workspace</div><h2>Generate your inspection report</h2><p>Choose an item, select a report mode and prepare your Excel file.</p></section>
     <div class="layout">
-      <aside class="panel"><div class="panel-head"><h3>1. Select item</h3><p>Search and select your Excel template.</p></div><div class="panel-body">
+      <aside class="panel"><div class="panel-head"><h3>1. Select item</h3></div><div class="panel-body">
         <label class="field"><span>Item / Template</span><div class="item-picker"><input id="itemSearch" type="search" placeholder="Search or click to select item…" autocomplete="off"><div id="itemDropdown" class="item-dropdown" role="listbox"></div></div></label>
         <select id="itemSelect" hidden disabled><option value="">Select item</option></select>
         <div class="template-count"><span>Available templates</span><strong id="templateCount">17 Excel files</strong></div>
         <div class="help">The original template files are kept unchanged.</div>
       </div></aside>
-      <section class="panel"><div class="panel-head"><h3>2. Choose report mode</h3><p>Three ways to create your report.</p></div>
+      <section class="panel"><div class="panel-head"><h3>2. Choose report mode</h3></div>
         <div class="mode-grid" role="group" aria-label="Report mode">
-          <button class="mode active" data-mode="demo"><span class="symbol">📄</span><strong>Demo Report</strong><small>Download the exact original sample file.</small></button>
-          <button class="mode" data-mode="automatic"><span class="symbol">🎲</span><strong>Automatic</strong><small>Generate test values from saved or custom references.</small></button>
-          <button class="mode" data-mode="manual"><span class="symbol">✍️</span><strong>Manual</strong><small>Enter actual inspection readings yourself.</small></button>
+          <button class="mode active" data-mode="demo"><span class="symbol">📄</span><strong>Demo Report</strong></button>
+          <button class="mode" data-mode="automatic"><span class="symbol">🎲</span><strong>Automatic</strong></button>
+          <button class="mode" data-mode="manual"><span class="symbol">✍️</span><strong>Manual</strong></button>
         </div>
-        <div class="work-area"><h4 class="work-title" id="modeTitle">Demo Report</h4><p class="work-sub" id="modeDescription">Download the original Excel template exactly as supplied.</p>
+        <div class="work-area"><h4 class="work-title" id="modeTitle">Demo Report</h4>
           <div id="modeOptions"><div class="notice"><strong>Original sample file:</strong> No cells, formulas, formatting or sheet names will be changed.</div></div>
           <div class="actions"><button class="primary" id="mainAction" disabled>Download Demo Excel</button></div>
           <div class="status" id="statusText" aria-live="polite">Loading template list…</div>
