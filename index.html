@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#10243a" />
+  <meta name="description" content="QC Report Generator — create and download quality inspection Excel reports." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>QC Report Generator</title>
   <style>
     :root{--navy:#10243a;--blue:#1769aa;--sky:#eaf4ff;--ink:#172536;--muted:#68788a;--line:#dfe7ef;--bg:#f4f7fb;--white:#fff;--green:#12805c;--amber:#a86408;--shadow:0 12px 32px rgba(17,42,67,.08)}
@@ -109,5 +116,12 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => console.warn("App offline setup failed:", error));
+      });
+    }
+  </script>
 </body>
 </html>
