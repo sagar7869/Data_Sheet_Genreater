@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "QC Report Generator",
+  "short_name": "QC Reports",
+  "description": "Create and download quality inspection Excel reports.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#10243a",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
