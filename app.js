@@ -228,7 +228,24 @@
     let allPass=true;for(const k of required){const v=norm(valueOf(sh.getRow(rows[k]).getCell(h.result)));if(v!=='pass'&&v!=='passed')allPass=false;}
     for(let r=1;r<=Math.min(sh.rowCount,30);r++)sh.getRow(r).eachCell({includeEmpty:false},(cell,col)=>{if(norm(valueOf(cell)).startsWith('inspection date:')){const target=sh.getRow(r).getCell(col+1);target.value=new Date((dateString||todayISO())+'T00:00:00');target.numFmt='dd-mmm-yy';}if(norm(valueOf(cell)).startsWith('overall status:'))sh.getRow(r).getCell(col+1).value=allPass?'PASSED (100% OK)':'FAILED';});
   }
-  function rowContainsWasherTotal(row){let total=false;row.eachCell({includeEmpty:false},cell=>{const v=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();if(v==='total'||/^total\s*(?:weight|qty|quantity)\b/.test(v)||/^grand\s*total\b/.test(v)||/^sub\s*total\b/.test(v)||/^summary(?:\s*&\s*metrics)?\b/.test(v)||/^difference\s*(?:quantity|qty)\b/.test(v))total=true;});return total;}
+  function rowContainsWasherTotal(row){
+    let total=false,summaryStart=0,hasBagHeader=false,hasInvoiceHeader=false;
+    row.eachCell({includeEmpty:false},(cell,col)=>{
+      const v=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();
+      if(v==='item name')summaryStart=summaryStart?Math.min(summaryStart,col):col;
+      if(/^no\.?\s*of\s*bags$/.test(v))hasBagHeader=true;
+      if(/^total\s*qty\s*\(?invoice\)?$/.test(v))hasInvoiceHeader=true;
+    });
+    // A side dashboard can share the first sample-data row. Its Total headings
+    // must not cause that sample row to be mistaken for a Total row.
+    if(!(summaryStart&& (hasBagHeader||hasInvoiceHeader)))summaryStart=0;
+    row.eachCell({includeEmpty:false},(cell,col)=>{
+      if(summaryStart&&col>=summaryStart)return;
+      const v=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();
+      if(v==='total'||/^total\s*(?:weight|qty|quantity)\b/.test(v)||/^grand\s*total\b/.test(v)||/^sub\s*total\b/.test(v)||/^summary(?:\s*&\s*metrics)?\b/.test(v)||/^difference\s*(?:quantity|qty)\b/.test(v))total=true;
+    });
+    return total;
+  }
   function rowContainsM10SectionLabel(row){
     let found=false;
     row.eachCell({includeEmpty:false},cell=>{
@@ -465,10 +482,10 @@
       sampleRows.forEach(rowNo=>{
         const row=sh.getRow(rowNo);
         for(let col=1;col<=meta.cols;col++){
-          const header=String(meta.headers[col-1]||'').replace(/\\s+/g,' ').trim();
-          const isSerial=/^(?:s\\.?\\s*no\\.?|sr\\.?\\s*no\\.?|serial\\s*no\\.?)$/i.test(header);
+          const header=String(meta.headers[col-1]||'').replace(/\s+/g,' ').trim();
+          const isSerial=/^(?:s\.?\s*no\.?|sr\.?\s*no\.?|serial\s*no\.?)$/i.test(header);
           const isDate=isDateHeader(header);
-          const isName=/item\\s*(?:name|description)|material\\s*name|product\\s*name|washer\\s*size/i.test(header);
+          const isName=/item\s*(?:name|description)|material\s*name|product\s*name|washer\s*size/i.test(header);
           if(!isSerial&&!isDate&&!isName){
             const cell=row.getCell(col);
             cell.value=null;
@@ -489,12 +506,12 @@
         const rows=state.manualVisibleRows?.[meta.sheet.name]||[];
         rows.forEach((rowNo,index)=>{
           for(let col=1;col<=meta.cols;col++){
-            const header=String(meta.headers[col-1]||'').replace(/\\s+/g,' ').trim();
+            const header=String(meta.headers[col-1]||'').replace(/\s+/g,' ').trim();
             const cell=meta.sheet.getRow(rowNo).getCell(col);
             const key=getCellKey(meta.sheet.name,rowNo,col);
-            const isSerial=/^(?:s\\.?\\s*no\\.?|sr\\.?\\s*no\\.?|serial\\s*no\\.?)$/i.test(header);
+            const isSerial=/^(?:s\.?\s*no\.?|sr\.?\s*no\.?|serial\s*no\.?)$/i.test(header);
             const isDate=isDateHeader(header);
-            const isName=/item\\s*(?:name|description)|material\\s*name|product\\s*name|washer\\s*size/i.test(header);
+            const isName=/item\s*(?:name|description)|material\s*name|product\s*name|washer\s*size/i.test(header);
             if(isSerial){
               cell.value=index+1;
               state.draftValues[key]=String(index+1);
