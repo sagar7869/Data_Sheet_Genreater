@@ -238,7 +238,7 @@
     });
     // A side dashboard can share the first sample-data row. Its Total headings
     // must not cause that sample row to be mistaken for a Total row.
-    if(!(summaryStart&& (hasBagHeader||hasInvoiceHeader)))summaryStart=0;
+    if(is45x20Washer()||!(summaryStart&&(hasBagHeader||hasInvoiceHeader)))summaryStart=0;
     row.eachCell({includeEmpty:false},(cell,col)=>{
       if(summaryStart&&col>=summaryStart)return;
       const v=String(valueOf(cell)??'').replace(/\s+/g,' ').trim().toLowerCase();
