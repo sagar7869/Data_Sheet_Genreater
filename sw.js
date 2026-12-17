@@ -1,4 +1,4 @@
-const CACHE_NAME = "qc-report-generator-v10";
+const CACHE_NAME = "qc-report-generator-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
