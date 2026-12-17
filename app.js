@@ -264,7 +264,16 @@
   }
   function getManualSampleRows(meta){
     if(isM10LargeODTemplate())return getM10SampleRows(meta);
-    return (meta.rows||[]).filter(r=>!rowContainsWasherTotal(meta.sheet.getRow(r)));
+    return (meta.rows||[]).filter(r=>{
+      if(is45x20Washer()){
+        const row=meta.sheet.getRow(r);
+        const serial=String(valueOf(row.getCell(1))??'').trim();
+        const item=String(valueOf(row.getCell(3))??'').trim();
+        const hasMeasurement=[4,5].some(col=>{const v=valueOf(row.getCell(col));return v!==''&&v!==null&&Number.isFinite(Number(v));});
+        if(serial!==''&&Number.isFinite(Number(serial))&&item&&hasMeasurement)return true;
+      }
+      return !rowContainsWasherTotal(meta.sheet.getRow(r));
+    });
   }
   function isM10ActualDataRow(meta,r){return !isM10LargeODTemplate()||getM10SampleRows(meta).includes(r);}
   function getWasherSampleRows(meta){
