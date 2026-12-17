@@ -377,7 +377,7 @@
             if(washerInfo?.type==='m10'&&col===6)continue;
             if(itemCols.includes(col))cell.value=itemDefaults[col]??state.selected?.name??'';
             if(ladderFixedDefaults[col]!==undefined)cell.value=ladderFixedDefaults[col];
-            if(serialCols.includes(col)){const serialSample=serialDefaults[col]??1;cell.value=nextSerial(serialSample,ix);const serialText=String(serialSample??'').trim();if(/^\d+$/.test(serialText)&&serialText.length>1&&(!cell.numFmt||cell.numFmt==='General'))cell.numFmt='0'.repeat(serialText.length);}
+            if(serialCols.includes(col)){const serialSample=serialDefaults[col]??1;cell.value=isWasherTemplate()?ix+1:nextSerial(serialSample,ix);const serialText=String(serialSample??'').trim();if(!isWasherTemplate()&&/^\d+$/.test(serialText)&&serialText.length>1&&(!cell.numFmt||cell.numFmt==='General'))cell.numFmt='0'.repeat(serialText.length);}
             if(laFrpDimension&&col===laFrpDimension.col){const lf=ranges.find(x=>x.sheet===sh.name&&x.col===col&&x.dimensionPart==='length'),wf=ranges.find(x=>x.sheet===sh.name&&x.col===col&&x.dimensionPart==='width');if(!lf||!wf)throw Error('LA FRP — Length X Width ke Length aur Width reference values nahi mile.');const length=randomVal(lf.min,lf.max,lf.precision,lf.avg,lf.samples),width=randomVal(wf.min,wf.max,wf.precision,wf.avg,wf.samples);cell.value=String(length)+'X'+String(width);}else if(f&&(!isFormula(cell)||isWasherTemplate())){const old=valueOf(cell),p=parseMeasure(old),v=randomVal(f.min,f.max,f.precision,f.avg,f.samples),suffix=f.suffix||p?.suffix||'';cell.value=suffix?String(v)+suffix:v;}
             cell.alignment={...(cell.alignment||{}),horizontal:'center',vertical:'middle'};
           }
